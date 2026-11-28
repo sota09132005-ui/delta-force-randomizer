@@ -92,39 +92,45 @@ const objectives=[
 ];
 let currentObjective=null;
 function pickObjective(){currentObjective=objectives[Math.floor(Math.random()*objectives.length)];$("objective").textContent=currentObjective.text;$("objectiveHint").textContent=currentObjective.hint;}
-// 兵科ごとの使用制限。ここに指定されていない武器種は従来どおり抽選対象に残す。
-const classWeaponLimits={
- "突撃兵":{"マークスマンライフル":["SKS"]},
- "偵察兵":{
-  "アサルトライフル":["CAR-15","M16A4","AKS-74","SCAR-H","AUG","QBZ95-1","PTR-32","MCX LT","K416","SG552"],
-  "ショットガン":["M870","FS-12","S12K"],
-  "サブマシンガン":["SMG45","UZI","トンプソン","Bizon"]
+// 兵科ごとの武器制限
+// whitelistTypes: この武器種は、allowedNames に記載された武器だけ抽選可能
+// blockedTypes: この武器種は全て抽選不可
+const classWeaponRules={
+ "突撃兵":{
+  whitelistTypes:["マークスマンライフル"],
+  allowedNames:["SKS"],
+  blockedTypes:["スナイパーライフル"]
  },
- "支援兵":{"アサルトライフル":["K416","CAR-15","M16A4","AKS-74","KC17","MCX LT"]},
+ "偵察兵":{
+  whitelistTypes:["アサルトライフル","ショットガン","サブマシンガン"],
+  allowedNames:["CAR-15","M16A4","AKS-74","SCAR-H","AUG","QBZ95-1","PTR-32","MCX LT","K416","SG552","M870","FS-12","S12K","SMG45","UZI","トンプソン","Bizon"],
+  blockedTypes:[]
+ },
+ "支援兵":{
+  whitelistTypes:["アサルトライフル"],
+  allowedNames:["K416","CAR-15","M16A4","AKS-74","KC17","MCX LT"],
+  blockedTypes:["スナイパーライフル","特殊武器","マークスマンライフル"]
+ },
  "工兵":{
-  "アサルトライフル":["AUG","AKS-74","Ash-12","M7","SCAR-H","G3","M16A4","CAR-15","QBZ95-1","AK-12","MK47","RM277"],
-  "マークスマンライフル":["M14"]
+  whitelistTypes:["アサルトライフル","マークスマンライフル"],
+  allowedNames:["AUG","AKS-74","Ash-12","M7","SCAR-H","G3","M16A4","CAR-15","QBZ95-1","AK-12","MK47","RM277","M14"],
+  blockedTypes:["サブマシンガン","スナイパーライフル"]
  }
 };
-const weaponAliases={"KC17":"KC-17","SMG45":"SMG-45","トンプソン":"Thompson","Ash-12":"ASh-12"};
-// 兵科ごとに使用できない武器カテゴリ
-const classBlockedWeaponTypes={
- "突撃兵":["スナイパーライフル"],
- "支援兵":["スナイパーライフル","特殊武器","マークスマンライフル"],
- "工兵":["サブマシンガン","スナイパーライフル"]
- // 偵察兵は追加のカテゴリ制限なし
-};
+const weaponNameKey=name=>String(name).toLowerCase().replace(/[‐‑‒–—−ー\s]/g,"").replace(/_/g,"");
+const weaponAliases={"kc17":"kc-17","smg45":"smg-45","トンプソン":"thompson","ash12":"ash-12"};
 function weaponsForOperator(op){
- const limits=classWeaponLimits[op.type]||{};
- const blocked=classBlockedWeaponTypes[op.type]||[];
+ const rule=classWeaponRules[op.type]||{whitelistTypes:[],allowedNames:[],blockedTypes:[]};
+ const allowed=new Set(rule.allowedNames.map(n=>weaponNameKey(weaponAliases[weaponNameKey(n)]||n)));
  return all.filter(x=>{
   if(x.kind!=="weapon"||excluded.includes(x.id))return false;
-  if(blocked.includes(x.type))return false;
-  // 制限を指定した武器種だけ、兵科別リストに含まれる武器に絞る。
-  const category=Object.keys(limits).find(k=>k===x.type || (k==="アサルトライフル"&&["バトルライフル"].includes(x.type)));
-  if(!category)return true;
-  const allowed=limits[category].map(n=>weaponAliases[n]||n);
-  return allowed.includes(x.name);
+  if(rule.blockedTypes.includes(x.type))return false;
+  const key=weaponNameKey(x.name);
+  // 指定武器は、ゲーム側のカテゴリ表記に揺れがあっても許可する
+  if(allowed.has(key))return true;
+  // 制限対象カテゴリは、許可リストにない武器を抽選しない
+  if(rule.whitelistTypes.includes(x.type))return false;
+  return true;
  });
 }
 function draw(){let ops=all.filter(x=>x.kind==="operator"&&!excluded.includes(x.id));if(!ops.length){$("status").textContent="抽選できるキャラを1つ以上有効にしてください。";return}
