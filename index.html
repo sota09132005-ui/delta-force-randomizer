@@ -71,29 +71,56 @@ const $=id=>document.getElementById(id);
 function save(){localStorage.setItem("dfExcluded",JSON.stringify(excluded));localStorage.setItem("dfHistory",JSON.stringify(history))}
 function drawOne(items,last){let pool=items.filter(x=>x.id!==last);if(!pool.length)pool=items;return pool[Math.floor(Math.random()*pool.length)]}
 const objectives=[
+ {text:"100m以上離れた地点から１キルする",hint:"撃ったらその場所から離れよう（キルした時にスクショして証拠を残して！！）"},
+ {text:"100m以上離れた地点から２キルする",hint:"撃ったらその場所から離れよう（キルした時にスクショして証拠を残して！！）"},
  {text:"陣地を1か所制圧する",hint:"攻撃・防衛どちらでもOK"},
  {text:"陣地を2か所制圧する",hint:"味方と協力して目標地点を確保"},
  {text:"陣地を3か所制圧する",hint:"複数の目標地点を確保しよう"},
- {text:"陣地を1回防衛する",hint:"敵の奪取を阻止する"},
- {text:"敵を10キルする",hint:"この抽選で選ばれた武器を使用"},
+ {text:"誘導ミサイルを放つ",hint:"戦うのもサポートするのも分隊の大切な行動"},
  {text:"敵を20キルする",hint:"この抽選で選ばれた武器を使用"},
  {text:"敵を30キルする",hint:"この抽選で選ばれた武器を使用"},
  {text:"敵を40キルする",hint:"腕試しチャレンジ！"},
  {text:"アシストを6回獲得する",hint:"味方と連携してダメージを与えよう"},
  {text:"アシストを9回獲得する",hint:"味方との連携を意識しよう"},
- {text:"味方を4回蘇生する",hint:"蘇生可能な状況で挑戦"},
  {text:"味方を6回蘇生する",hint:"支援を意識して立ち回ろう"},
  {text:"味方を8回蘇生する",hint:"味方を積極的に救助しよう"},
  {text:"味方を5回補給・支援する",hint:"補給や支援が可能な装備・状況で挑戦"},
- {text:"敵車両を一台破壊",hint:"対車両装備や設置物を活用"},
- {text:"敵車両を2台破壊する",hint:"対車両チャレンジ"},
+ {text:"敵車両を一台破壊する",hint:"対車両装備や設置物を活用"},
+ {text:"敵車両を２台破壊する",hint:"対車両チャレンジ"},
  {text:"ヘッドショットを3回決める",hint:"狙いを定めて撃とう"},
  {text:"デス数を5回以内に抑える",hint:"慎重な立ち回りを意識"}
 ];
 let currentObjective=null;
 function pickObjective(){currentObjective=objectives[Math.floor(Math.random()*objectives.length)];$("objective").textContent=currentObjective.text;$("objectiveHint").textContent=currentObjective.hint;}
-function draw(){let ops=all.filter(x=>x.kind==="operator"&&!excluded.includes(x.id)),guns=all.filter(x=>x.kind==="weapon"&&!excluded.includes(x.id));if(!ops.length||!guns.length){$("status").textContent="抽選できるキャラと武器をそれぞれ1つ以上有効にしてください。";return}
-let op=drawOne(ops,lastOp),gun=drawOne(guns,lastWeapon);lastOp=op.id;lastWeapon=gun.id;pickObjective();
+// 兵科ごとの使用制限。ここに指定されていない武器種は従来どおり抽選対象に残す。
+const classWeaponLimits={
+ "突撃兵":{"マークスマンライフル":["SKS"]},
+ "偵察兵":{
+  "アサルトライフル":["CAR-15","M16A4","AKS-74","SCAR-H","AUG","QBZ95-1","PTR-32","MCX LT","K416","SG552"],
+  "ショットガン":["M870","FS-12","S12K"],
+  "サブマシンガン":["SMG45","UZI","トンプソン","Bizon"]
+ },
+ "支援兵":{"アサルトライフル":["K416","CAR-15","M16A4","AKS-74","KC17","MCX LT"]},
+ "工兵":{
+  "アサルトライフル":["AUG","AKS-74","Ash-12","M7","SCAR-H","G3","M16A4","CAR-15","QBZ95-1","AK-12","MK47","RM277"],
+  "マークスマンライフル":["M14"]
+ }
+};
+const weaponAliases={"KC17":"KC-17","SMG45":"SMG-45","トンプソン":"Thompson","Ash-12":"ASh-12"};
+function weaponsForOperator(op){
+ const limits=classWeaponLimits[op.type]||{};
+ return all.filter(x=>{
+  if(x.kind!=="weapon"||excluded.includes(x.id))return false;
+  // 制限を指定した武器種だけ、兵科別リストに含まれる武器に絞る。
+  const category=Object.keys(limits).find(k=>k===x.type || (k==="アサルトライフル"&&["バトルライフル"].includes(x.type)));
+  if(!category)return true;
+  const allowed=limits[category].map(n=>weaponAliases[n]||n);
+  return allowed.includes(x.name);
+ });
+}
+function draw(){let ops=all.filter(x=>x.kind==="operator"&&!excluded.includes(x.id));if(!ops.length){$("status").textContent="抽選できるキャラを1つ以上有効にしてください。";return}
+let op=drawOne(ops,lastOp),guns=weaponsForOperator(op);if(!guns.length){$("status").textContent=op.type+"で抽選できる武器がありません。除外設定を確認してください。";return}
+let gun=drawOne(guns,lastWeapon);lastOp=op.id;lastWeapon=gun.id;pickObjective();
 $("operator").textContent=op.name;$("opClass").textContent=op.type;$("weapon").textContent=gun.name;$("weaponType").textContent=gun.type;
 let time=new Date().toLocaleString("ja-JP");history.unshift({op:op.name,opType:op.type,gun:gun.name,gunType:gun.type,objective:currentObjective.text,time});history=history.slice(0,100);save();renderHistory();$("status").textContent="抽選完了！この組み合わせで出撃しよう。"}
 function renderPool(){let q=$("search").value.toLowerCase(),kind=$("kind").value;let arr=all.filter(x=>(kind==="all"||x.kind===kind)&&(x.name.toLowerCase().includes(q)||x.type.toLowerCase().includes(q)));$("pool").innerHTML=arr.map(x=>`<label class="item"><input type="checkbox" data-id="${x.id}" ${excluded.includes(x.id)?"":"checked"}><span>${x.name}<small>${x.kind==="operator"?"オペレーター":"武器"}・${x.type}</small></span></label>`).join("")||'<div class="empty">該当する項目がありません</div>';$("pool").querySelectorAll("input").forEach(el=>el.addEventListener("change",()=>{let id=el.dataset.id;excluded=el.checked?excluded.filter(x=>x!==id):[...excluded,id];save()}))}
