@@ -107,10 +107,19 @@ const classWeaponLimits={
  }
 };
 const weaponAliases={"KC17":"KC-17","SMG45":"SMG-45","トンプソン":"Thompson","Ash-12":"ASh-12"};
+// 兵科ごとに使用できない武器カテゴリ
+const classBlockedWeaponTypes={
+ "突撃兵":["スナイパーライフル"],
+ "支援兵":["スナイパーライフル","特殊武器","マークスマンライフル"],
+ "工兵":["サブマシンガン","スナイパーライフル"]
+ // 偵察兵は追加のカテゴリ制限なし
+};
 function weaponsForOperator(op){
  const limits=classWeaponLimits[op.type]||{};
+ const blocked=classBlockedWeaponTypes[op.type]||[];
  return all.filter(x=>{
   if(x.kind!=="weapon"||excluded.includes(x.id))return false;
+  if(blocked.includes(x.type))return false;
   // 制限を指定した武器種だけ、兵科別リストに含まれる武器に絞る。
   const category=Object.keys(limits).find(k=>k===x.type || (k==="アサルトライフル"&&["バトルライフル"].includes(x.type)));
   if(!category)return true;
