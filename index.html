@@ -88,7 +88,7 @@ const objectives=[
  {text:"敵車両を一台破壊する",hint:"対車両装備や設置物を活用"},
  {text:"敵車両を２台破壊する",hint:"対車両チャレンジ"},
  {text:"ヘッドショットを3回決める",hint:"狙いを定めて撃とう"},
- {text:"デス数を5回以内に抑える",hint:"慎重な立ち回りを意識"}
+ {text:"デス数を5回以内に抑えてスコア4000獲得",hint:"慎重な立ち回りを意識"}
 ];
 let currentObjective=null;
 function pickObjective(){currentObjective=objectives[Math.floor(Math.random()*objectives.length)];$("objective").textContent=currentObjective.text;$("objectiveHint").textContent=currentObjective.hint;}
@@ -99,12 +99,13 @@ const classWeaponRules={
  "突撃兵":{
   whitelistTypes:["マークスマンライフル"],
   allowedNames:["SKS"],
-  blockedTypes:["スナイパーライフル"]
+  blockedTypes:["スナイパーライフル"],
+  blockedNames:["ASh-12","G3"]
  },
  "偵察兵":{
   whitelistTypes:["アサルトライフル","ショットガン","サブマシンガン"],
   allowedNames:["CAR-15","M16A4","AKS-74","SCAR-H","AUG","QBZ95-1","PTR-32","MCX LT","K416","SG552","M870","FS-12","S12K","SMG45","UZI","トンプソン","Bizon"],
-  blockedTypes:[]
+  blockedTypes:["ライトマシンガン"]
  },
  "支援兵":{
   whitelistTypes:["アサルトライフル"],
@@ -114,7 +115,7 @@ const classWeaponRules={
  "工兵":{
   whitelistTypes:["アサルトライフル","マークスマンライフル"],
   allowedNames:["AUG","AKS-74","Ash-12","M7","SCAR-H","G3","M16A4","CAR-15","QBZ95-1","AK-12","MK47","RM277","M14"],
-  blockedTypes:["サブマシンガン","スナイパーライフル"]
+  blockedTypes:["サブマシンガン","スナイパーライフル","特殊武器"]
  }
 };
 const weaponNameKey=name=>String(name).toLowerCase().replace(/[‐‑‒–—−ー\s]/g,"").replace(/_/g,"");
@@ -126,6 +127,7 @@ function weaponsForOperator(op){
   if(x.kind!=="weapon"||excluded.includes(x.id))return false;
   if(rule.blockedTypes.includes(x.type))return false;
   const key=weaponNameKey(x.name);
+  if((rule.blockedNames||[]).some(n=>weaponNameKey(n)===key))return false;
   // 指定武器は、ゲーム側のカテゴリ表記に揺れがあっても許可する
   if(allowed.has(key))return true;
   // 制限対象カテゴリは、許可リストにない武器を抽選しない
