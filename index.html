@@ -99,7 +99,7 @@ const classWeaponRules={
  "突撃兵":{
   whitelistTypes:["マークスマンライフル"],
   allowedNames:["SKS"],
-  blockedTypes:["スナイパーライフル"],
+  blockedTypes:["スナイパーライフル""ライトマシンガン"],
   blockedNames:["ASh-12","G3"]
  },
  "偵察兵":{
@@ -110,7 +110,7 @@ const classWeaponRules={
  "支援兵":{
   whitelistTypes:["アサルトライフル"],
   allowedNames:["K416","CAR-15","M16A4","AKS-74","KC17","MCX LT"],
-  blockedTypes:["スナイパーライフル","特殊武器","マークスマンライフル"]
+  blockedTypes:["スナイパーライフル","特殊武器","マークスマンライフル""ライトマシンガン"]
  },
  "工兵":{
   whitelistTypes:["アサルトライフル","マークスマンライフル"],
@@ -119,7 +119,7 @@ const classWeaponRules={
  }
 };
 const weaponNameKey=name=>String(name).toLowerCase().replace(/[‐‑‒–—−ー\s]/g,"").replace(/_/g,"");
-const weaponAliases={"kc17":"kc-17","smg45":"smg-45","トンプソン":"thompson","ash12":"ash-12"};
+const weaponAliases={"kc17":"kc-17","smg45":"smg-45","ash12":"ash-12"};
 function weaponsForOperator(op){
  const rule=classWeaponRules[op.type]||{whitelistTypes:[],allowedNames:[],blockedTypes:[]};
  const allowed=new Set(rule.allowedNames.map(n=>weaponNameKey(weaponAliases[weaponNameKey(n)]||n)));
